@@ -4,6 +4,22 @@ Bootstrap script para levantar un **AI agent lab** completo en Ubuntu Server 24.
 
 Instala y configura el stack necesario para correr agentes de IA localmente, con inferencia delegada a APIs externas (sin GPU requerida).
 
+> [!WARNING]
+> ## Aviso de seguridad: Paperclip (diciembre 2026)
+>
+> **Paperclip ya no se instala por defecto** y está en *freeze* en este repo: no recibe mejoras hasta que upstream resuelva el problema de abajo.
+>
+> **El problema (upstream, [paperclipai/paperclip](https://github.com/paperclipai/paperclip)):** los adaptadores locales (`*_local`, p. ej. `opencode_local`) lanzan a los agentes como procesos hijos que **heredan casi todo el entorno del servidor**, incluidos `DATABASE_URL` y `BETTER_AUTH_SECRET`. Esos agentes tienen shell y salida de red, así que cualquier credencial que el contenedor vea queda al alcance de un agente (o de un prompt malicioso que lo manipule). Tailscale/UFW **no** lo mitigan: el acceso es local al contenedor.
+>
+> **Si ya lo instalaste con este bootstrap:**
+> 1. Detené el stack si no lo usás (`docker compose down` en `~/ai-lab/repos/paperclip`).
+> 2. **Rotá** lo que el contenedor podía leer: `BETTER_AUTH_SECRET`, password de Postgres, cualquier key en su `.env` (p. ej. `MEM0_API_KEY`, `NLM_GATEWAY_KEY`) y **todas** las keys de `~/.local/share/opencode/auth.json` si lo montaste en el contenedor (como sugería `docs/PAPERCLIP_GUIDE.md`).
+> 3. Si lo vas a seguir usando: dale a Paperclip **sus propias keys**, dedicadas y con límite de gasto (un `auth.json` aparte con un solo provider), no montes el `auth.json` del host, no pongas en su entorno keys de otros servicios y no montes directorios del host con escritura.
+>
+> **Para instalarlo igual** (bajo tu responsabilidad): `bash bootstrap.sh --only paperclip` o `INSTALL_PAPERCLIP=true bash bootstrap.sh`.
+>
+> Ojo con mensajes que citen advisories inexistentes u ofrezcan "parches" de terceros para este tema: verificá siempre contra el repo upstream.
+
 ---
 
 ## Stack que instala
@@ -27,7 +43,7 @@ Instala y configura el stack necesario para correr agentes de IA localmente, con
 | Portainer | UI web para gestión Docker |
 | Uptime Kuma | Monitoreo de servicios con alertas push |
 | Glance | Centro de Comando — dashboard de estado del lab |
-| Paperclip | Frontend AI con múltiples providers |
+| Paperclip ⚠️ | Orquestación multi-empresa de agentes — **opcional, off por defecto, ver aviso de seguridad** |
 | SearXNG | Motor de búsqueda self-hosted — backend nativo de Hermes |
 | Syncthing | Sincronización P2P de `~/ai-lab/knowledge/` con otros dispositivos |
 | restic | Backup incremental encriptado a Backblaze B2 |

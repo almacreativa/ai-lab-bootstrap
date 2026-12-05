@@ -1,5 +1,8 @@
 # Paperclip — Guía de infraestructura y configuración
 
+> [!WARNING]
+> **Guía congelada (dic-2026).** Paperclip ya no se instala por defecto. El montaje de `~/.local/share/opencode/auth.json` que describe esta guía expone **todas** las keys de OpenCode a los agentes de Paperclip (que heredan el entorno del servidor y tienen shell + red). Leé el *Aviso de seguridad* del [README](../README.md) antes de seguir esta guía.
+
 Paperclip es una plataforma de orquestación de agentes de IA, autoalojada vía Docker Compose.
 En este stack, cada agente usa el adapter `opencode_local`, que ejecuta el binario OpenCode
 del host como subproceso. Los providers de modelos se configuran en el host y se montan

@@ -15,7 +15,7 @@
 # Variables configurables (exportar antes de correr el script):
 #
 #   INSTALL_HERMES        instalar Hermes Agent (default: true)
-#   INSTALL_PAPERCLIP     instalar Paperclip (default: true)
+#   INSTALL_PAPERCLIP     instalar Paperclip (default: false — ver aviso de seguridad en README)
 #   INSTALL_ODYSSEUS      instalar Odysseus (default: true)
 #   INSTALL_NLM           instalar NotebookLM MCP (default: true)
 #   INSTALL_DAGU          instalar Dagu scheduler (default: true)
@@ -60,7 +60,7 @@ $isLTSC = $editionId -match "EnterpriseS"
 
 # --- Configuracion -------------------------------------------
 if (-not $env:INSTALL_HERMES)      { $env:INSTALL_HERMES = "true" }
-if (-not $env:INSTALL_PAPERCLIP)   { $env:INSTALL_PAPERCLIP = "true" }
+if (-not $env:INSTALL_PAPERCLIP)   { $env:INSTALL_PAPERCLIP = "false" }
 if (-not $env:INSTALL_ODYSSEUS)    { $env:INSTALL_ODYSSEUS = "true" }
 if (-not $env:INSTALL_NLM)         { $env:INSTALL_NLM = "true" }
 if (-not $env:INSTALL_DAGU)        { $env:INSTALL_DAGU = "true" }

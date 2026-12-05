@@ -13,7 +13,7 @@
 #
 #   LAB_USER            usuario del sistema (default: $USER)
 #   LAB_DIR             directorio base del lab (default: ~/ai-lab)
-#   INSTALL_PAPERCLIP   instalar Paperclip (default: true)
+#   INSTALL_PAPERCLIP   instalar Paperclip (default: false — ver aviso de seguridad en README)
 #   INSTALL_HERMES      instalar Hermes Agent (default: true)
 #   INSTALL_NLM         instalar notebooklm-mcp-cli (default: true)
 #
@@ -57,7 +57,7 @@ echo ""
 
 LAB_USER="${LAB_USER:-$USER}"
 LAB_DIR="${LAB_DIR:-$HOME/ai-lab}"
-INSTALL_PAPERCLIP="${INSTALL_PAPERCLIP:-true}"
+INSTALL_PAPERCLIP="${INSTALL_PAPERCLIP:-false}"
 INSTALL_HERMES="${INSTALL_HERMES:-true}"
 INSTALL_NLM="${INSTALL_NLM:-true}"
 # Bind de paneles admin (secure-by-default). Ver bootstrap.sh para detalle.

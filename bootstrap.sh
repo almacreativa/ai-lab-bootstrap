@@ -13,7 +13,7 @@
 #
 #   LAB_USER            usuario del sistema (default: $USER)
 #   LAB_DIR             directorio base del lab (default: ~/ai-lab)
-#   INSTALL_PAPERCLIP   instalar Paperclip (default: true)
+#   INSTALL_PAPERCLIP   instalar Paperclip (default: false — ver aviso de seguridad en README)
 #   INSTALL_HERMES      instalar Hermes Agent (default: true)
 #   INSTALL_NLM         instalar notebooklm-mcp-cli (default: true)
 # ============================================================
@@ -79,7 +79,8 @@ echo ""
 
 LAB_USER="${LAB_USER:-$USER}"
 LAB_DIR="${LAB_DIR:-$HOME/ai-lab}"
-INSTALL_PAPERCLIP="${INSTALL_PAPERCLIP:-true}"
+_INSTALL_PAPERCLIP_RAW="${INSTALL_PAPERCLIP:-}"   # valor explícito del usuario (retrocompat)
+INSTALL_PAPERCLIP="${INSTALL_PAPERCLIP:-false}"
 INSTALL_HERMES="${INSTALL_HERMES:-true}"
 INSTALL_NLM="${INSTALL_NLM:-true}"
 # Dirección de bind de los paneles de administración (secure-by-default).
@@ -172,7 +173,8 @@ fi
 
 # Retrocompat de flags viejos (INSTALL_HERMES/PAPERCLIP/NLM): alias a ids.
 [ "${INSTALL_HERMES:-true}" = "false" ]    && remove_unit "hermes"
-[ "${INSTALL_PAPERCLIP:-true}" = "false" ] && remove_unit "paperclip"
+[ "$_INSTALL_PAPERCLIP_RAW" = "false" ] && remove_unit "paperclip"
+[ "$_INSTALL_PAPERCLIP_RAW" = "true" ] && ! is_selected paperclip && SELECTED_UNITS+=("paperclip")
 [ "${INSTALL_NLM:-true}" = "false" ]       && remove_unit "nlm"
 
 # resolver deps (auto-incluir prereqs faltantes de lo seleccionado)
@@ -202,6 +204,11 @@ if [ "$ONLY_LISTING" = true ]; then
   exit 0
 fi
 
+if is_selected paperclip; then
+  warn "Paperclip seleccionado. AVISO DE SEGURIDAD: sus agentes locales heredan el entorno del servidor"
+  warn "(DATABASE_URL, BETTER_AUTH_SECRET, keys) y tienen shell + red. No montes ~/.local/share/opencode/auth.json"
+  warn "completo ni pongas keys de otros servicios en su entorno. Ver README → 'Aviso de seguridad: Paperclip'."
+fi
 echo "  Unidades a instalar : ${SELECTED_UNITS[*]}"
 echo ""
 read -rp "  ¿Continuar con esta configuración? [S/n] " CONFIRM
