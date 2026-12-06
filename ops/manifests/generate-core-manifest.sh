@@ -59,7 +59,7 @@ security:
       service: SSH
     - port: 9119
       proto: tcp
-      from: [tailscale]
+      from: [tailscale, docker]
       service: Hermes dashboard
     - port: 22000
       proto: tcp
@@ -79,7 +79,7 @@ security:
       service: centro-de-comando
     - port: 8770
       proto: tcp
-      from: [tailscale]
+      from: [tailscale, docker]
       service: NLM gateway
     - port: 8646
       proto: tcp
@@ -130,7 +130,9 @@ if [ -d "$HOME/.local/bin" ]; then
     name=$(basename "$bin")
     # Saltar archivos .old y similares
     [[ "$name" == *.old* ]] && continue
-    version=$("$bin" --version 2>/dev/null | head -1 || "$bin" version 2>/dev/null | head -1 || echo "unknown")
+    version=$("$bin" --version 2>/dev/null | head -1 || true)
+    [ -n "$version" ] || version=$("$bin" version 2>/dev/null | head -1 || true)
+    [ -n "$version" ] || version="unknown"
     version=$(echo "$version" | head -c 80)
     echo "  - name: \"${name}\"" >> "$MANIFEST"
     echo "    path: \"${bin}\"" >> "$MANIFEST"

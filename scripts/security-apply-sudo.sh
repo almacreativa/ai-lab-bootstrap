@@ -26,6 +26,7 @@ LAB_DIR="${LAB_DIR:-/home/${SUDO_USER:-$USER}/ai-lab}"
 MANIFEST="$LAB_DIR/ops/core-manifest.yaml"
 ENV_FILE="$LAB_DIR/scripts/.env"
 TAILSCALE_NET="100.64.0.0/10"
+DOCKER_NET="172.16.0.0/12"
 
 if [ ! -f "$MANIFEST" ]; then
   echo "ERROR: Manifiesto no encontrado en $MANIFEST"
@@ -87,6 +88,9 @@ while IFS='|' read -r port proto sources svc; do
       lan)
         ufw allow from "$LAN_SUBNET" to any port "$port" proto "$proto" comment "$svc LAN" >/dev/null 2>&1
         ;;
+      docker)
+        ufw allow from "$DOCKER_NET" to any port "$port" proto "$proto" comment "$svc (docker)" >/dev/null 2>&1
+        ;;
     esac
   done
   ok "Puerto $port/$proto ($svc) — fuentes: $sources"
@@ -101,9 +105,8 @@ for p in m.get('security', {}).get('allowed_ports', []):
     print(f'{port}|{proto}|{sources}|{svc}')
 ")
 
-echo ""
-echo "  Caso especial: Hermes 9119 desde Docker (Uptime Kuma → monitoreo)"
-ufw allow from 172.16.0.0/12 to any port 9119 proto tcp comment 'Kuma monitor -> Hermes' >/dev/null 2>&1
+# Accesos desde contenedores (Kuma → Hermes 9119 / NLM 8770) se derivan
+# del manifiesto con la fuente `docker` en el puerto correspondiente.
 
 echo ""
 echo "=== S2.3 — Eliminar regla amplia por interfaz (modelo viejo) ==="
