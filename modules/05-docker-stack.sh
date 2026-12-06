@@ -182,7 +182,7 @@ fi
 # ── Odysseus — Frontend LLM multi-modelo ──
 # RECETA VALIDADA EN NODO FRESCO (i5local-l, 2026-08-15): --only odysseus instala
 # docker, crea la red 'ai-lab', clona odysseus-dev/odysseus@main, construye la
-# imagen y levanta odysseus (:7000, login 200) + chromadb. Unidad default=on.
+# imagen y levanta odysseus (:7000, login 200) + chromadb. Unidad default=off.
 # Notas de upstream:
 #   1) Upstream: el repo canónico es odysseus-dev/odysseus (antes
 #      pewdiepie-archdaemon/odysseus, renombrado). NO tiene releases ni tags: la

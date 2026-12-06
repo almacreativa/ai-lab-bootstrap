@@ -209,6 +209,10 @@ if is_selected paperclip; then
   warn "(DATABASE_URL, BETTER_AUTH_SECRET, keys) y tienen shell + red. No montes ~/.local/share/opencode/auth.json"
   warn "completo ni pongas keys de otros servicios en su entorno. Ver README → 'Aviso de seguridad: Paperclip'."
 fi
+if is_selected odysseus; then
+  warn "Odysseus seleccionado. AVISO: publica 0.0.0.0:7000 (Docker bypassea UFW), corre como root,"
+  warn "monta knowledge RW y guarda keys en claro. Ver README → 'Aviso de seguridad: Odysseus'."
+fi
 echo "  Unidades a instalar : ${SELECTED_UNITS[*]}"
 echo ""
 read -rp "  ¿Continuar con esta configuración? [S/n] " CONFIRM

@@ -20,6 +20,15 @@ Instala y configura el stack necesario para correr agentes de IA localmente, con
 >
 > Ojo con mensajes que citen advisories inexistentes u ofrezcan "parches" de terceros para este tema: verificá siempre contra el repo upstream.
 
+> [!WARNING]
+> ## Aviso de seguridad: Odysseus (diciembre 2026)
+>
+> **Odysseus ya no se instala por defecto** (unidad `odysseus` default=off; en Windows `INSTALL_ODYSSEUS` default=false). Se instala solo por pedido explícito: `bash bootstrap.sh --only odysseus` (Linux) o `$env:INSTALL_ODYSSEUS = "true"` (Windows).
+>
+> **Riesgos si lo activás:** publica el puerto **7000 en `0.0.0.0`** (Docker bypassea UFW: queda alcanzable desde la LAN), el contenedor corre como **root**, monta `~/ai-lab/knowledge/{shared,projects,research,daily}` y su data dir con **escritura**, y guarda credenciales de proveedores **en claro** (`app.db`, `settings.json`, sesiones). Si lo usás, limitá el bind a localhost/Tailscale, no lo expongas a internet, usá keys dedicadas y rotalas.
+>
+> Instalación explícita bajo tu responsabilidad. Ver también el aviso de Paperclip arriba.
+
 ---
 
 ## Stack que instala
@@ -146,7 +155,7 @@ Las herramientas instalables se declaran en `lib/registry.sh` (única fuente de 
 
 - **`builder`** — la base (Docker, Node, uv, Claude Code, OpenCode). Docker/Node/uv son obligatorias: van siempre, en cualquier instalación.
 - **`operator`** — el plano de control: Hermes, Engram, SearXNG.
-- **`explorer`** — Odysseus + MCPs de contexto (Playwright, tmux-bridge).
+- **`explorer`** — MCPs de contexto (Playwright, tmux-bridge); Odysseus es opcional y viene off por defecto.
 - **`addons`** — automatización y observabilidad: Dagu, MoolMesh, Uptime Kuma, Glance, Portainer, Paperclip, etc.
 
 `--layer` y `--only` se combinan por unión (`--skip` resta después). Una capa arrastra solo sus unidades activas por defecto; las que están `off` (ej. Odysseus) se piden explícitamente con `--only`. No confundir "capa" con "perfil" (forja/vitrina): son dimensiones distintas.
@@ -257,7 +266,7 @@ El script detecta el sistema (Windows 10/11, edición LTSC, RAM/CPU), muestra un
 | Service manager | **Servy** (`aelassas/servy`) — gestiona servicios de larga vida con auto-start |
 | Docker | **Ninguno** — todo nativo Windows |
 | Paperclip | **PostgreSQL embebido** (zero-config), no containers |
-| Odysseus | Fork nativo para Windows (`amish-github/odysseus`) |
+| Odysseus | Fork nativo para Windows (`amish-github/odysseus`) — opcional, off por defecto |
 | SearXNG | **Remoto** vía Tailscale (sin soporte nativo Windows — configurar `SEARXNG_URL`) |
 | Terminal multiplexer | **psmux** (equivalente nativo a tmux, en Rust) |
 | Suspend | Si Windows entra en suspensión, los servicios Servy se detienen (no es servidor 24/7) |
@@ -267,7 +276,7 @@ El script detecta el sistema (Windows 10/11, edición LTSC, RAM/CPU), muestra un
 ```powershell
 $env:INSTALL_HERMES = "true"            # Hermes Agent (default: true)
 $env:INSTALL_PAPERCLIP = "true"         # Paperclip (default: true)
-$env:INSTALL_ODYSSEUS = "true"          # Odysseus (default: true)
+$env:INSTALL_ODYSSEUS = "true"          # Odysseus (default: false — ver aviso de seguridad)
 $env:INSTALL_DAGU = "true"              # Dagu scheduler (default: true)
 $env:INSTALL_UPTIME_KUMA = "true"       # Uptime Kuma (default: true)
 $env:INSTALL_GLANCE = "true"            # Glance dashboard (default: true)
