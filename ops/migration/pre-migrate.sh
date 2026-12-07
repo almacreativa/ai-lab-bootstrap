@@ -32,7 +32,7 @@ echo ""
 log "1/5 — Servicios"
 RUNNING=0
 
-for svc in dagu moolmesh centro-de-comando hermes-xai-proxy nlm-gateway; do
+for svc in dagu moolmesh centro-de-comando nlm-gateway; do
   if systemctl --user is-active "$svc" &>/dev/null 2>&1; then
     fail "$svc todavía corriendo"
     RUNNING=$((RUNNING + 1))

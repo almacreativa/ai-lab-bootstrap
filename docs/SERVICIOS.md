@@ -57,14 +57,8 @@ de aplicación deriva las reglas del manifiesto.
 | 5200   | MoolMesh            | Tailscale |
 | 9001   | centro-de-comando   | Tailscale |
 | 8770   | NLM gateway         | Tailscale |
-| 8646   | Hermes xAI proxy    | Tailscale |
 | 8384   | Syncthing GUI       | Tailscale |
 | 9000   | Glance (host network) | Tailscale |
-
-**Regla especial — Hermes desde Docker:** el Hermes xAI proxy corre como
-servicio systemd pero se expone para ser consumido por contenedores Docker
-(paperclip-xai-proxy). UFW permite el tráfico desde las redes de contenedores
-hacia 8646, manteniendo la coherencia con el modelo per-port.
 
 **fail2ban** activo con jail SSH habilitado (`security.fail2ban: true` en el
 manifiesto).

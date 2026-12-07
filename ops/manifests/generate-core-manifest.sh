@@ -81,10 +81,6 @@ security:
       proto: tcp
       from: [tailscale, docker]
       service: NLM gateway
-    - port: 8646
-      proto: tcp
-      from: [tailscale]
-      service: Hermes xAI proxy
     - port: 8384
       proto: tcp
       from: [tailscale]
