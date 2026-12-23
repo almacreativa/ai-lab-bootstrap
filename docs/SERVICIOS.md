@@ -16,7 +16,6 @@
 | SearXNG | Docker | `127.0.0.1:8080` | ~150MB | local |
 | Portainer | Docker | `<SERVER_IP>:9443` | ~80MB | tailnet |
 | **NLM Gateway** | host (uvicorn, cron @reboot) | 0.0.0.0:8770 — UFW: solo 172.16/12 (contenedores) y local | ~80MB | contenedores Paperclip |
-| **tmux-gateway** | host (binario Rust, systemd user) | `0.0.0.0:8680` — UFW: Tailscale | ~11MB | Hermes, agentes, tailnet |
 | **clawhip** | host (binario Rust, systemd user) | `127.0.0.1:25294` | ~10MB | local (monitorea tmux) |
 | **clawhip-dispatch** | host (bash, systemd user) | sin puerto (tail -F) | ~4MB | clawhip → telegram-notify.sh |
 | **tmux-bridge-mcp** | host (Node.js, stdio MCP bajo demanda) | sin puerto (stdio) | ~5MB por sesión, 0 en reposo | Hermes, Claude Code, OpenCode |
@@ -117,7 +116,6 @@ bootstrap salvo que se indique lo contrario.
 
 | Script / servicio | Función |
 |---|---|
-| `tmux-gateway` (systemd user) | API REST :8680 para crear/listar/matar sesiones tmux de agentes — 24 endpoints |
 | `tmux-bridge-mcp` (MCP stdio) | 9 tools MCP para comunicación inter-agente via paneles tmux |
 | `clawhip` (systemd user) | Daemon Rust que monitorea output tmux: detecta keywords y sesiones idle → eventos JSONL |
 | `clawhip-dispatch.sh` (systemd user) | Watcher de eventos clawhip (tail -F): cooldown dedup + enrutamiento a telegram-notify.sh |

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Módulo 04 — Herramientas AI: Claude Code, OpenCode, Chromium, Playwright MCP, Engram, MoolMesh, Horizonte 1 (tmux-bridge, clawhip, tmux-gateway)
+# Módulo 04 — Herramientas AI: Claude Code, OpenCode, Chromium, Playwright MCP, Engram, MoolMesh, Horizonte 1 (tmux-bridge, clawhip)
 
 log "Paso 4/6 — Herramientas AI..."
 
@@ -247,20 +247,17 @@ TBEOF
 fi
 
 # ─────────────────────────────────────────────
-# Binarios PREBUILT de orquestación (clawhip, tmux-gateway)
+# Binarios PREBUILT de orquestación (clawhip)
 # Decisión (hito 2026-07-26): instalar binarios prebuilt de release en vez de
 # compilar con cargo. Así NO se exige toolchain Rust en cada nodo (reproducibilidad).
 # `cargo build` queda SOLO como fallback si no hay binario prebuilt para la plataforma.
 # Origen de los binarios:
-#   - tmux-gateway: releases upstream (github.com/tupe12334/tmux-gateway); targets
-#     x86_64/aarch64-unknown-linux-gnu (+ macOS). Verificados con sha256 sibling.
 #   - clawhip: upstream (github.com/Yeachan-Heo/clawhip) usa cargo-dist pero NO
 #     publica los tarballs Linux como assets (solo dist-manifest.json). El lab hospeda
 #     su propio binario en el fork almacreativa/clawhip (release v0.6.11-lab, x86_64,
 #     MIT — build sin modificaciones del source de Yeachan Heo). CLAWHIP_PREBUILT_URL
 #     override; CLAWHIP_LAB_TAG cambia el tag del fork. Sin asset (arm64) cae a cargo.
-# Overrides por env: CLAWHIP_VER, CLAWHIP_LAB_TAG, CLAWHIP_PREBUILT_URL,
-#                    TMUX_GATEWAY_VER, TMUX_GATEWAY_PREBUILT_URL.
+# Overrides por env: CLAWHIP_VER, CLAWHIP_LAB_TAG, CLAWHIP_PREBUILT_URL.
 # ─────────────────────────────────────────────
 
 # Triple de plataforma para los artifacts de release
@@ -338,35 +335,6 @@ if [ ! -d "$HOME/.clawhip" ] && [ -f "$HOME/.local/bin/clawhip" ]; then
   log "Directorio ~/.clawhip/ creado."
 fi
 mark_done clawhip
-fi
-
-# tmux-gateway — API REST/gRPC/WebSocket sobre tmux (Rust)
-if should_install tmux-gateway; then
-TMUX_GATEWAY_VER="${TMUX_GATEWAY_VER:-v0.1.1}"
-if [ ! -f "$HOME/.local/bin/tmux-gateway" ]; then
-  mkdir -p "$HOME/.local/bin"
-  TG_URL="${TMUX_GATEWAY_PREBUILT_URL:-}"
-  [ -z "$TG_URL" ] && [ -n "$RUST_TRIPLE" ] && \
-    TG_URL="https://github.com/tupe12334/tmux-gateway/releases/download/${TMUX_GATEWAY_VER}/tmux-gateway-${TMUX_GATEWAY_VER}-${RUST_TRIPLE}.tar.gz"
-  if [ -n "$TG_URL" ] && install_prebuilt_bin "tmux-gateway" "$TG_URL" "${TG_URL}.sha256" "tar.gz"; then
-    log "tmux-gateway prebuilt instalado ($TMUX_GATEWAY_VER)."
-  elif command -v cargo &>/dev/null && command -v protoc &>/dev/null && [ -d "$HOME/ai-lab/repos/tmux-gateway" ]; then
-    warn "tmux-gateway: sin binario prebuilt para $RUST_TRIPLE — fallback a cargo (requiere Rust + protoc)."
-    log "tmux-gateway: compilando desde source (puede tardar 1-5 min)..."
-    if (cd "$HOME/ai-lab/repos/tmux-gateway" && cargo build --release 2>&1 | tail -3) \
-       && [ -f "$HOME/ai-lab/repos/tmux-gateway/target/release/tmux-gateway" ]; then
-      install -m 0755 "$HOME/ai-lab/repos/tmux-gateway/target/release/tmux-gateway" "$HOME/.local/bin/tmux-gateway"
-      log "tmux-gateway instalado desde source."
-    else
-      warn "tmux-gateway: compilación falló — verificar logs."
-    fi
-  else
-    warn "tmux-gateway: sin prebuilt y sin cargo+protoc — exportar TMUX_GATEWAY_PREBUILT_URL o instalar Rust+protoc."
-  fi
-else
-  log "tmux-gateway ya instalado, saltando."
-fi
-mark_done tmux-gateway
 fi
 
 log "Módulo 04 completo."

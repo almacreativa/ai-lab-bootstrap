@@ -450,7 +450,7 @@ fi
 # -----------------------------------------------
 # Arranque post-secrets (F7 E2E): el bootstrap habilita las units pero no las
 # arranca; este paso (o una re-corrida de setup-instance post-seed) las deja
-# activas. Las units de Capa 2 (clawhip, tmux-gateway, tmux) se activan también
+# activas. Las units de Capa 2 (clawhip, tmux) se activan también
 # en apply-configs.sh del seed; acá el arranque es best-effort si ya existen.
 log "Paso 10/10: Servicios"
 
@@ -470,7 +470,7 @@ else
   done
 
   # Servicios de usuario (sobreviven logout gracias a linger — bootstrap modules/05)
-  for svc in moolmesh centro-de-comando clawhip tmux-gateway tmux; do
+  for svc in moolmesh centro-de-comando clawhip tmux; do
     unit="$HOME/.config/systemd/user/${svc}.service"
     [ -f "$unit" ] || continue
     systemctl --user enable "${svc}.service" &>/dev/null 2>&1 || true

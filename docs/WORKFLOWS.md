@@ -106,23 +106,22 @@ El lab permite que un agente director (Hermes) delegue tareas a agentes de
 codificación (Claude Code, OpenCode) que corren en sesiones tmux independientes,
 con monitoreo automático y notificación push a Telegram.
 
-### Tres capas
+### Dos capas
 
 | Capa | Servicio | Qué hace |
 |---|---|---|
-| **Control** | tmux-gateway (:8680) | Crea/lista/mata sesiones tmux via REST API |
 | **Comunicación** | tmux-bridge-mcp (MCP) | 9 tools para leer/escribir paneles entre agentes |
 | **Detección** | clawhip (:25294) + dispatch | Monitoreo push de keywords/stale → Telegram (~15s) |
 
 ### Flujo típico de delegación
 
 ```
-1. Hermes crea sesión tmux       → curl POST gateway/new
-2. Hermes lanza agente           → curl POST gateway/send-keys (claude/opencode)
-3. Hermes envía tarea            → tmux_type via bridge-mcp (o gateway send-keys)
+1. Hermes crea sesión tmux       → tmux new-session -d -s <sesión>
+2. Hermes lanza agente           → tmux send-keys ... 'claude' Enter (o opencode)
+3. Hermes envía tarea            → tmux_type via bridge-mcp (o tmux send-keys)
 4. clawhip monitorea             → detecta keyword/stale → dispatch → Telegram
 5. Usuario/Hermes decide         → verificar resultado, limpiar sesión
-6. Hermes limpia                 → curl POST gateway/kill-session
+6. Hermes limpia                 → tmux kill-session -t <sesión>
 ```
 
 ### Formato de targets tmux
@@ -136,8 +135,7 @@ con monitoreo automático y notificación push a Telegram.
 ### Verificación rápida
 
 ```bash
-# Los 3 servicios deben estar activos:
-curl -sf http://127.0.0.1:8680/health && echo "gateway OK"
+# Los 2 servicios deben estar activos:
 curl -sf http://127.0.0.1:25294/health && echo "clawhip OK"
 pgrep -f clawhip-dispatch && echo "dispatch OK"
 ```

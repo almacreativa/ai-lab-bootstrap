@@ -3,7 +3,7 @@
 # recién bootstrappeado (core-guard sin esto sale exit 2 "manifest ausente").
 # setup-instance.sh lo REGENERA por nodo (generate-core-manifest.sh local es la
 # autoridad). Perfil de referencia:
-#   --only hermes,opencode,nlm,engram,moolmesh,clawhip,tmux-gateway,dagu,firewall-baseline
+#   --only hermes,opencode,nlm,engram,moolmesh,clawhip,dagu,firewall-baseline
 # NO editar a mano en el nodo — regenerar con ops/manifests/generate-core-manifest.sh
 generated: "static:perfil-minimo-v1"
 hostname: "cualquiera"
@@ -97,8 +97,6 @@ binaries:
   - name: "nlm"
     version: "any"
   - name: "notebooklm-mcp"
-    version: "any"
-  - name: "tmux-gateway"
     version: "any"
   - name: "uv"
     version: "any"

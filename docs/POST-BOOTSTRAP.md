@@ -570,7 +570,7 @@ curl -s http://localhost:9119/health
 
 ### 4.4 Horizonte 1 — Orquestación tmux
 
-Tres herramientas que convierten tmux en un bus de comunicación inter-agentes:
+Dos herramientas que convierten tmux en un bus de comunicación inter-agentes:
 
 #### tmux-bridge-mcp (MCP server, stdio)
 
@@ -605,34 +605,11 @@ systemctl --user is-active clawhip clawhip-dispatch
 # Logs: ~/ai-lab/logs/clawhip/events.jsonl
 ```
 
-#### tmux-gateway (daemon, :8680 HTTP, :50052 gRPC)
-
-API REST/gRPC/WebSocket sobre tmux. Requiere `pane-base-index 0` en tmux.conf
-(ya configurado en el bootstrap).
-
-```bash
-# Habilitar e iniciar:
-systemctl --user enable tmux-gateway
-systemctl --user start tmux-gateway
-
-# Verificar:
-curl -sf http://127.0.0.1:8680/health
-
-# Nota: tmux.conf debe tener pane-base-index 0 (no 1)
-```
-
 **Verificación de fase:**
 ```bash
-systemctl --user is-active moolmesh clawhip clawhip-dispatch tmux-gateway
+systemctl --user is-active moolmesh clawhip clawhip-dispatch
 sudo systemctl is-active dagu hermes
 curl -sf http://127.0.0.1:25294/health && echo "clawhip OK"
-curl -sf http://127.0.0.1:8680/health && echo "tmux-gateway OK"
-```
-
-**Verificación de fase:**
-```bash
-systemctl --user is-active moolmesh clawhip clawhip-dispatch tmux-gateway
-sudo systemctl is-active dagu hermes
 ```
 
 ---

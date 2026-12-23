@@ -1,102 +1,38 @@
 # Orquestación de agentes — guía operativa
 
-**Actualizado:** 2026-07-23 (Horizonte 1 completado)
+**Actualizado:** 2026-12-23 (Horizonte 1)
 
 El laboratorio delega tareas a agentes de IA (Claude Code, OpenCode, Gemini CLI)
-que corren en sesiones tmux. Tres servicios ortogonales resuelven el ciclo
-completo de delegación: **crear la sesión → comunicarse con el agente → detectar
-cuándo terminó o falló**.
+que corren en sesiones tmux. Dos servicios ortogonales cubren la comunicación y
+la detección: **comunicarse con el agente → detectar cuándo terminó o falló**.
+El control de sesiones (crear/listar/matar) se hace directo con tmux.
 
 ---
 
-## 1. Las tres capas (y por qué son tres)
+## 1. Las capas (y por qué son dos)
 
 ```
-CONTROL        tmux-gateway API (:8680)        crear/listar/matar sesiones
 COMUNICACION   tmux-bridge-mcp (MCP stdio)     leer/escribir paneles entre agentes
 DETECCION      clawhip (:25294) + dispatch     monitoreo push → Telegram
 ```
 
-Cada capa es independiente: si una falla, las otras siguen operando. Si el
-gateway no responde, se usa tmux directo. Si bridge-mcp no está disponible,
-se usa el gateway para leer/escribir. Si clawhip se cae, se vuelve al
-polling manual.
+Cada capa es independiente: si una falla, la otra sigue operando. Si
+bridge-mcp no está disponible, se usa tmux directo (`capture-pane` /
+`send-keys`). Si clawhip se cae, se vuelve al polling manual.
 
 ### Jerarquía de fallback
 
 | Operación | Preferido | Fallback 1 | Fallback 2 |
 |---|---|---|---|
-| Crear sesión | tmux-gateway API | `tmux new-session -d` | — |
-| Leer panel | tmux-bridge-mcp (`tmux_read`) | gateway (`/capture-pane`) | `tmux capture-pane` |
-| Escribir panel | tmux-bridge-mcp (`tmux_type`) | gateway (`/send-keys`) | `tmux send-keys` |
+| Crear sesión | `tmux new-session -d` | — | — |
+| Leer panel | tmux-bridge-mcp (`tmux_read`) | `tmux capture-pane` | — |
+| Escribir panel | tmux-bridge-mcp (`tmux_type`) | `tmux send-keys` | — |
 | Detectar estado | clawhip (push automático) | `tmux capture-pane` manual | — |
-| Matar sesión | tmux-gateway API | `tmux kill-session` | — |
+| Matar sesión | `tmux kill-session` | — | — |
 
 ---
 
-## 2. CONTROL — tmux-gateway
-
-Binario Rust que expone una API REST sobre tmux. Normaliza la interacción con
-sesiones de agentes sin depender de que el caller conozca la sintaxis de tmux.
-
-**Puerto:** `:8680` (bind `0.0.0.0`, accesible via Tailscale)
-**Health:** `curl http://127.0.0.1:8680/health`
-**Service:** `systemctl --user status tmux-gateway`
-
-### Endpoints principales
-
-```bash
-# Listar sesiones activas
-curl http://127.0.0.1:8680/sessions
-
-# Crear sesión para un agente
-curl -X POST http://127.0.0.1:8680/new \
-  -H "Content-Type: application/json" \
-  -d '{"name":"mi-agente","working_directory":"/home/usuario/proyecto"}'
-
-# Enviar teclas (lanzar un CLI, enviar un prompt)
-curl -X POST http://127.0.0.1:8680/send-keys \
-  -H "Content-Type: application/json" \
-  -d '{"target":"mi-agente:1.0","keys":["claude","Enter"]}'
-
-# Capturar contenido visible del panel
-curl "http://127.0.0.1:8680/capture-pane?target=mi-agente:1.0"
-
-# Matar sesión (campo "target", NO "name")
-curl -X POST http://127.0.0.1:8680/kill-session \
-  -H "Content-Type: application/json" \
-  -d '{"target":"mi-agente"}'
-```
-
-### Formato de targets
-
-`session:window.pane` — ejemplo: `mi-agente:1.0`
-
-- **window** usa `base-index 1` (configurado en `.tmux.conf`)
-- **pane** usa `pane-base-index 0` (requerido por tmux-gateway)
-- Una sesión nueva con un solo panel: `mi-agente:1.0`
-
-### Otros endpoints
-
-| Endpoint | Método | Descripción |
-|---|---|---|
-| `/health` | GET | Health check |
-| `/sessions` | GET | Lista sesiones |
-| `/new` | POST | Crear sesión |
-| `/kill-session` | POST | Matar sesión (usa campo `target`) |
-| `/send-keys` | POST | Enviar teclas |
-| `/capture-pane` | GET | Capturar contenido visible |
-| `/list-windows` | GET | Listar ventanas de una sesión |
-| `/list-panes` | GET | Listar paneles de una ventana |
-| `/rename-session` | POST | Renombrar sesión |
-| `/new-window` | POST | Crear ventana |
-| `/split-window` | POST | Dividir panel |
-| `/select-layout` | POST | Aplicar layout |
-| `/ws/pane/{target}` | WS | Stream en vivo del panel |
-
----
-
-## 3. COMUNICACIÓN — tmux-bridge-mcp
+## 2. COMUNICACIÓN — tmux-bridge-mcp
 
 Servidor MCP (stdio, Node.js) que convierte tmux en un bus de mensajes. Cada
 agente que lo tiene configurado obtiene 9 tools para comunicarse con otros
@@ -105,6 +41,14 @@ paneles tmux.
 **Modo:** stdio (on-demand por sesión MCP, sin daemon)
 **Anti-loop:** detecta `$TMUX_PANE` — un agente no puede escribirse a sí mismo
 **Script:** `~/ai-lab/scripts/tmux-bridge-mcp.sh`
+
+### Formato de targets
+
+`session:window.pane` — ejemplo: `mi-agente:1.0`
+
+- **window** usa `base-index 1` (configurado en `.tmux.conf`)
+- **pane** usa `pane-base-index 0` (configurado en `.tmux.conf`)
+- Una sesión nueva con un solo panel: `mi-agente:1.0`
 
 ### Tools disponibles
 
@@ -139,7 +83,7 @@ Agregar al config MCP del agente:
 
 ---
 
-## 4. DETECCIÓN — clawhip + dispatch
+## 3. DETECCIÓN — clawhip + dispatch
 
 Daemon Rust que monitorea **todas** las sesiones tmux en tiempo real. Detecta
 dos tipos de eventos sin polling manual:
@@ -187,7 +131,7 @@ detecta (espera-permiso); MoolMesh documenta todo para análisis posterior.
 
 ---
 
-## 5. Ciclo completo: delegar una tarea a un agente
+## 4. Ciclo completo: delegar una tarea a un agente
 
 ```
                     ┌─────────────┐
@@ -196,20 +140,14 @@ detecta (espera-permiso); MoolMesh documenta todo para análisis posterior.
                     └──────┬──────┘
                            │
               ┌────────────┼─────────────┐
-              │            │             │
               ▼            ▼             ▼
         ┌──────────┐ ┌──────────┐ ┌──────────┐
-        │ CONTROL  │ │ COMUNIC. │ │ DETECCION│
-        │ gateway  │ │ bridge   │ │ clawhip  │
-        │ :8680    │ │ MCP      │ │ :25294   │
+        │  tmux    │ │ COMUNIC. │ │ DETECCION│
+        │ sesiones │ │ bridge   │ │ clawhip  │
+        │          │ │ MCP      │ │ :25294   │
         └────┬─────┘ └────┬─────┘ └────┬─────┘
              │            │             │
              └────────────┼─────────────┘
-                          │
-                    ┌─────▼─────┐
-                    │   tmux    │
-                    │ (agente)  │
-                    └─────┬─────┘
                           │
                     ┌─────▼─────┐
                     │ Telegram  │
@@ -219,29 +157,25 @@ detecta (espera-permiso); MoolMesh documenta todo para análisis posterior.
 
 ### Pasos concretos
 
-1. **Crear sesión** (CONTROL):
+1. **Crear sesión** (tmux):
    ```bash
-   curl -X POST http://127.0.0.1:8680/new \
-     -d '{"name":"tarea-42","working_directory":"/proyecto"}'
+   tmux new-session -d -s tarea-42 -c /proyecto
    ```
 
-2. **Lanzar agente** (CONTROL):
+2. **Lanzar agente** (tmux):
    ```bash
-   curl -X POST http://127.0.0.1:8680/send-keys \
-     -d '{"target":"tarea-42:1.0","keys":["claude","Enter"]}'
+   tmux send-keys -t tarea-42:1.0 'claude' Enter
    # Esperar trust dialog
    sleep 4
-   curl -X POST http://127.0.0.1:8680/send-keys \
-     -d '{"target":"tarea-42:1.0","keys":["Enter"]}'
+   tmux send-keys -t tarea-42:1.0 Enter
    ```
 
 3. **Enviar tarea** (COMUNICACIÓN):
    ```bash
    # Via MCP (preferido):
    tmux_type(target="tarea-42:1.0", text="Refactorizar auth a JWT")
-   # Via gateway (fallback):
-   curl -X POST http://127.0.0.1:8680/send-keys \
-     -d '{"target":"tarea-42:1.0","keys":["Refactorizar auth a JWT","Enter"]}'
+   # Via tmux directo (fallback):
+   tmux send-keys -t tarea-42:1.0 "Refactorizar auth a JWT" Enter
    ```
 
 4. **Detección automática** (DETECCIÓN):
@@ -249,15 +183,14 @@ detecta (espera-permiso); MoolMesh documenta todo para análisis posterior.
    - Evento → events.jsonl → dispatch → Telegram
    - El usuario (o Hermes vía Telegram) decide qué hacer
 
-5. **Limpiar sesión** (CONTROL):
+5. **Limpiar sesión** (tmux):
    ```bash
-   curl -X POST http://127.0.0.1:8680/kill-session \
-     -d '{"target":"tarea-42"}'
+   tmux kill-session -t tarea-42
    ```
 
 ---
 
-## 6. Configuración
+## 5. Configuración
 
 ### Config de clawhip (`~/.clawhip/config.toml`)
 
@@ -283,27 +216,17 @@ local_path = "/home/<usuario>/ai-lab/logs/clawhip/events.jsonl"
 format = "alert"
 ```
 
-### Config de tmux (requisitos)
+### Config de tmux (formato de targets)
 
 ```bash
-# En .tmux.conf — OBLIGATORIO para tmux-gateway:
+# En .tmux.conf:
 set -g base-index 1          # ventanas empiezan en 1
 setw -g pane-base-index 0    # paneles empiezan en 0
 ```
 
 ---
 
-## 7. Troubleshooting
-
-### tmux-gateway no responde en :8680
-
-```bash
-systemctl --user status tmux-gateway
-# Si está muerto:
-systemctl --user restart tmux-gateway
-# Verificar:
-curl http://127.0.0.1:8680/health
-```
+## 6. Troubleshooting
 
 ### clawhip no detecta keywords
 
@@ -328,7 +251,7 @@ cat ~/ai-lab/logs/clawhip/dispatch-cooldown.json
 
 ---
 
-## 8. Evolución planificada (Horizonte 2)
+## 7. Evolución planificada (Horizonte 2)
 
 | Mejora | Descripción | Estado |
 |---|---|---|

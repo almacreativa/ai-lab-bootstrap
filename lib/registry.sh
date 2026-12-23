@@ -27,7 +27,6 @@ LAB_UNITS=(
   "playwright-mcp|04|on|no|node|Playwright MCP visual testing|explorer"
   "tmux-bridge|04|on|no|node|tmux-bridge-mcp (inter-agente)|explorer"
   "clawhip|04|on|no||clawhip (orquestación tmux, prebuilt)|addons"
-  "tmux-gateway|04|on|no||tmux-gateway (API sobre tmux, prebuilt)|addons"
   "paperclip|05|off|no|docker|Paperclip (clone + watchdogs)|addons"
   "portainer|05|on|no|docker|Gestión de contenedores|addons"
   "searxng|05|on|no|docker|Backend de búsqueda de Hermes|operator"

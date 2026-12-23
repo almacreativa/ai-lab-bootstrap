@@ -562,7 +562,7 @@ grep -q "alias lab=" "$HOME/.bashrc" || \
   echo "alias lab=\"$LAB_DIR/scripts/lab-session.sh\"" >> "$HOME/.bashrc"
 
 # ─── Linger — units de usuario sobreviven logout/reboot (F7 E2E) ──
-# Sin esto, moolmesh/tmux-gateway (systemd --user) mueren al cerrar la última
+# Sin esto, moolmesh (systemd --user) muere al cerrar la última
 # sesión y no se levantan al boot (i12local: Linger=yes). Idempotente.
 sudo loginctl enable-linger "$LAB_USER" 2>/dev/null \
   && log "Linger habilitado para $LAB_USER (units de usuario sobreviven logout/reboot)." \
